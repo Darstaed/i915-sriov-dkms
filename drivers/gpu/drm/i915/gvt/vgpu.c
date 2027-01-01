@@ -233,6 +233,15 @@ void intel_gvt_destroy_vgpu(struct intel_vgpu *vgpu)
 		 "vGPU is still active!\n");
 
 	/*
+	 * Stop the vblank timer and clear its pending service_request bit
+	 * before releasing vgpu->id back to vgpu_idr, preventing both
+	 * orphaned service_request bits and stale timer ticks after ID reuse.
+	 */
+	mutex_lock(&vgpu->vgpu_lock);
+	vgpu_update_vblank_emulation(vgpu, false);
+	mutex_unlock(&vgpu->vgpu_lock);
+
+	/*
 	 * remove idr first so later clean can judge if need to stop
 	 * service if no active vgpu.
 	 */
