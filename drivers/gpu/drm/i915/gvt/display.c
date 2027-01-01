@@ -631,6 +631,8 @@ void vgpu_update_vblank_emulation(struct intel_vgpu *vgpu, bool turnon)
 	} else {
 		/* Caller request to stop vblank */
 		hrtimer_cancel(&vblank_timer->timer);
+		clear_bit(INTEL_GVT_REQUEST_EMULATE_VBLANK + vgpu->id,
+			  &vgpu->gvt->service_request);
 	}
 }
 

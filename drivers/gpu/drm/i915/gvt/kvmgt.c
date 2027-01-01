@@ -33,6 +33,7 @@
  *    Zhi Wang <zhi.a.wang@intel.com>
  */
 
+#include <linux/bitops.h>
 #include <linux/debugfs.h>
 #include <linux/eventfd.h>
 #include <linux/init.h>
@@ -1873,13 +1874,16 @@ static void init_device_info(struct intel_gvt *gvt)
 static void intel_gvt_test_and_emulate_vblank(struct intel_gvt *gvt)
 {
 	struct intel_vgpu *vgpu;
-	int id;
+	unsigned long bit = INTEL_GVT_REQUEST_EMULATE_VBLANK;
 
 	mutex_lock(&gvt->lock);
-	idr_for_each_entry((&(gvt)->vgpu_idr), (vgpu), (id)) {
-		if (test_and_clear_bit(INTEL_GVT_REQUEST_EMULATE_VBLANK + id,
-				       (void *)&gvt->service_request)) {
-			if (test_bit(INTEL_VGPU_STATUS_ACTIVE, vgpu->status))
+	for_each_set_bit_from(bit, &gvt->service_request,
+			      INTEL_GVT_REQUEST_EMULATE_VBLANK_MAX) {
+		if (test_and_clear_bit(bit, &gvt->service_request)) {
+			vgpu = idr_find(&gvt->vgpu_idr,
+					bit - INTEL_GVT_REQUEST_EMULATE_VBLANK);
+			if (vgpu &&
+			    test_bit(INTEL_VGPU_STATUS_ACTIVE, vgpu->status))
 				intel_vgpu_emulate_vblank(vgpu);
 		}
 	}
